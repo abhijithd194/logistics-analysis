@@ -1,11 +1,51 @@
 import { useEffect, useState } from 'react';
-import { Car, User, Info, Loader2 } from 'lucide-react';
+import { Car, Loader2, Navigation, Gauge } from 'lucide-react';
 import { vehicleApi } from '../../api/vehicle';
-import { Card, CardHeader, CardContent } from '../ui/Card';
-import { Badge } from '../ui/Badge';
 
-export default function VehicleInfo({ vehicleId }) {
+const CircularGauge = ({ percentage, text, label, color = "#1890ff" }) => {
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  // Ensure percentage is between 0 and 100
+  const validPercentage = Math.min(Math.max(percentage || 0, 0), 100);
+  const strokeDashoffset = circumference - (validPercentage / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center gap-[18px]">
+      <div className="relative w-[120px] h-[120px] flex items-center justify-center">
+        <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            stroke="#f1f5f9"
+            strokeWidth="8"
+            fill="none"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            stroke={color}
+            strokeWidth="8"
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            className="transition-all duration-1000 ease-out"
+          />
+        </svg>
+        <span className="absolute text-[24px] font-normal text-slate-900 leading-none">
+          {text}
+        </span>
+      </div>
+      <span className="text-[16px] font-normal text-[#919191]">{label}</span>
+    </div>
+  );
+};
+
+export default function VehicleInfo({ vehicleId, imei }) {
   const [details, setDetails] = useState(null);
+  const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -14,8 +54,9 @@ export default function VehicleInfo({ vehicleId }) {
     const fetchDetails = async () => {
       setLoading(true);
       try {
-        const data = await vehicleApi.getVehicleDetails(vehicleId);
-        setDetails(data);
+        const response = await vehicleApi.getVehicleDetails(vehicleId);
+        const vehicleData = response?.data?.results?.[0] || response;
+        setDetails(vehicleData);
       } catch (err) {
         console.error('Failed to load vehicle details', err);
       } finally {
@@ -26,95 +67,110 @@ export default function VehicleInfo({ vehicleId }) {
     fetchDetails();
   }, [vehicleId]);
 
+  useEffect(() => {
+    if (!imei) return;
+
+    const fetchLocation = async () => {
+      try {
+        const response = await vehicleApi.getVehicleLocation(imei);
+        const locationData = response?.data?.results?.[0];
+        
+        if (locationData) {
+          setLocation({
+            speed: locationData.speed || 0,
+            distance: locationData.daily_distance || 0,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to fetch location for VehicleInfo', err);
+      }
+    };
+
+    fetchLocation();
+    const interval = setInterval(fetchLocation, 20000);
+    return () => clearInterval(interval);
+  }, [imei]);
+
+  const getImageUrl = (path) => {
+    if (!path) return null;
+    if (path.startsWith('http')) return path;
+    return `https://apitest.fleet.transight.net${path}`;
+  };
+
   if (!vehicleId) {
     return (
-      <Card className="h-full bg-slate-50/50 border-dashed flex items-center justify-center min-h-[300px]">
+      <div className="h-full bg-slate-50/50 flex flex-col items-center justify-center min-h-[525px] p-6">
         <div className="text-center text-slate-400">
           <Car size={48} className="mx-auto mb-3 opacity-20" />
           <p>Select a vehicle to view details</p>
         </div>
-      </Card>
+      </div>
     );
   }
 
-  if (loading) {
+  if (loading && !details) {
     return (
-      <Card className="h-full flex items-center justify-center min-h-[300px]">
+      <div className="h-full flex items-center justify-center min-h-[525px] p-6">
         <Loader2 size={32} className="animate-spin text-indigo-500" />
-      </Card>
+      </div>
     );
   }
 
   if (!details) return null;
 
+  const displayImage = getImageUrl(details.profile_pic) || getImageUrl(details.icon);
+
   return (
-    <div className="space-y-6 h-full">
-      {/* Overview Card */}
-      <Card>
-        <CardContent className="flex items-center gap-6">
-          <div className="w-20 h-20 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-500 shrink-0">
-            <Car size={40} />
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900">{details.veh_no || 'N/A'}</h2>
-            <p className="text-slate-500 font-medium">{details.veh_name || 'Unknown Name'}</p>
-            <div className="mt-2 flex gap-2">
-              <Badge variant="primary">{details.make || 'N/A'}</Badge>
-              <Badge variant="default">{details.model || 'N/A'}</Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="relative w-full h-full min-h-[525px] p-[30px] flex flex-col lg:flex-row bg-white">
+      {/* Left Section (Image & Overlays) */}
+      <div className="relative flex-1 mr-0 lg:mr-[30px] mb-[30px] lg:mb-0 bg-slate-50 rounded-[10px] flex items-center justify-center border border-slate-100 overflow-hidden min-h-[300px]">
+        
+        {/* License Plate Badge */}
+        <div className="absolute top-[20px] left-[20px] bg-[#e0e7fd] rounded-[5px] px-[10px] py-[10px] z-10 flex items-center justify-center shadow-sm">
+          <span className="text-[24px] font-semibold text-slate-900 leading-none">
+            {details.veh_no || 'N/A'}
+          </span>
+        </div>
 
-      {/* Info Panel */}
-      <Card>
-        <CardHeader title="Vehicle Information" icon={Info} />
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-6">
-            <div>
-              <dt className="text-sm font-medium text-slate-500">Odometer</dt>
-              <dd className="mt-1 text-sm font-bold text-slate-900">
-                {details.odometer ? `${details.odometer} km` : 'N/A'}
-              </dd>
+        {/* Vehicle Image */}
+        <div className="w-full h-full flex items-center justify-center p-12">
+          {displayImage ? (
+            <img src={displayImage} alt="Vehicle" className="w-full h-full max-h-[350px] object-contain drop-shadow-xl" />
+          ) : (
+            <div className="text-slate-200">
+              <Car size={150} />
             </div>
-            <div>
-              <dt className="text-sm font-medium text-slate-500">Engine Number</dt>
-              <dd className="mt-1 text-sm font-mono text-slate-900 break-all">
-                {details.engine_no || 'N/A'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-slate-500">Insurance Date</dt>
-              <dd className="mt-1 text-sm font-bold text-slate-900">
-                {details.insurance_date || 'N/A'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-slate-500">Dealer</dt>
-              <dd className="mt-1 text-sm font-bold text-slate-900">
-                {details.dealer || 'N/A'}
-              </dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
+          )}
+        </div>
 
-      {/* Driver Information */}
-      <Card>
-        <CardHeader title="Driver Information" icon={User} />
-        <CardContent>
-          {/* Using fallback since API doesn't provide driver info in sample */}
-          <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100 border-dashed">
-            <div className="w-12 h-12 rounded-full bg-slate-200 flex items-center justify-center text-slate-400">
-              <User size={24} />
+        {/* Bottom Stats (Daily Distance & Odometer) */}
+        <div className="absolute bottom-[20px] left-[20px] flex flex-wrap items-center gap-[10px] lg:gap-[30px] z-10 bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-sm border border-slate-100">
+          <div className="flex flex-col gap-[10px]">
+            <div className="flex items-center gap-[10px]">
+              <Navigation size={24} className="text-[#919191]" />
+              <span className="text-[16px] text-slate-900 font-normal leading-none whitespace-nowrap">Daily Distance</span>
             </div>
-            <div>
-              <p className="text-sm font-bold text-slate-700">Driver not assigned</p>
-              <p className="text-xs font-medium text-slate-500">No driver linked to this vehicle.</p>
-            </div>
+            <span className="text-[24px] font-semibold text-slate-900 leading-none">{location?.distance || 0}km</span>
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="hidden lg:block w-px h-10 bg-slate-200"></div>
+
+          <div className="flex flex-col gap-[10px]">
+            <div className="flex items-center gap-[10px]">
+              <Gauge size={24} className="text-[#919191]" />
+              <span className="text-[16px] text-slate-900 font-normal leading-none whitespace-nowrap">Vehicle Odometer</span>
+            </div>
+            <span className="text-[24px] font-semibold text-slate-900 leading-none">{details.odometer || 0}km</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Section (Gauges) */}
+      <div className="w-full lg:w-[150px] flex flex-row lg:flex-col gap-[30px] lg:gap-[52px] justify-center items-center flex-shrink-0">
+        <CircularGauge percentage={75} text="75%" label="Fuel" color="#1890ff" />
+        <CircularGauge percentage={90} text="350KM" label="Range" color="#1890ff" />
+        <CircularGauge percentage={(location?.speed || 0) / 160 * 100} text={`${location?.speed || 0}`} label="Speed km/h" color="#1890ff" />
+      </div>
     </div>
   );
 }

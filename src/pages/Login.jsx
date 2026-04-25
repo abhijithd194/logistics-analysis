@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Lock, User, LogIn, Loader2, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
+import Input from '../components/ui/Input';
+import Button from '../components/ui/Button';
+import AlertMessage from '../components/ui/AlertMessage';
 
 const loginSchema = z.object({
   username: z
@@ -43,6 +46,15 @@ export default function Login() {
 
       const { id, username, user_profile_image, group, message, access_token_exp } = response.data;
 
+      console.log('--- TOKEN EXPIRATION INFO ---');
+      console.log('Raw access_token_exp:', access_token_exp);
+      if (access_token_exp) {
+        // Checking if it might be a timestamp (seconds) and format it to local time
+        const expDate = new Date(access_token_exp * 1000);
+        console.log('Readable Expiration Date:', expDate.toLocaleString());
+      }
+      console.log('-----------------------------');
+
       login({
         id,
         username,
@@ -54,6 +66,7 @@ export default function Login() {
 
       navigate('/', { replace: true });
     } catch (err) {
+      console.error('Backend Error Response:', err.response?.data);
       if (err.response) {
         setServerError(err.response.data?.message || err.response.data?.detail || 'Invalid credentials. Please try again.');
       } else if (err.request) {
@@ -65,13 +78,14 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-900 overflow-hidden relative selection:bg-indigo-500/30">
+    <div className="min-h-screen flex items-center justify-center bg-[#0B0F19] overflow-hidden relative selection:bg-indigo-500/30">
       {/* Dynamic Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/30 rounded-full blur-[120px] mix-blend-screen animate-pulse pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/30 rounded-full blur-[120px] mix-blend-screen pointer-events-none" />
+      <div className="absolute top-[-15%] left-[-10%] w-[50%] h-[50%] bg-indigo-600/20 rounded-full blur-[140px] mix-blend-screen animate-pulse pointer-events-none" />
+      <div className="absolute bottom-[-15%] right-[-10%] w-[50%] h-[50%] bg-fuchsia-600/20 rounded-full blur-[140px] mix-blend-screen pointer-events-none" />
+      <div className="absolute top-[20%] right-[20%] w-[30%] h-[30%] bg-blue-600/10 rounded-full blur-[100px] pointer-events-none" />
 
       <div className="w-full max-w-md p-8 relative z-10">
-        <div className="bg-slate-800/60 backdrop-blur-xl border border-slate-700/50 rounded-3xl shadow-2xl overflow-hidden relative">
+        <div className="bg-slate-900/50 backdrop-blur-2xl border border-slate-700/50 rounded-[2rem] shadow-2xl overflow-hidden relative transition-all duration-500 hover:border-slate-600/50 hover:shadow-indigo-500/10">
           
           {/* Subtle top highlight */}
           <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent" />
@@ -79,68 +93,54 @@ export default function Login() {
           <div className="p-10">
             {/* Header */}
             <div className="text-center mb-10">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-400 mb-6 border border-indigo-500/20 shadow-inner">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-400 mb-6 border border-indigo-500/20 shadow-inner transform transition-transform hover:scale-105 hover:rotate-3 duration-300">
                 <LogIn size={32} strokeWidth={2} />
               </div>
-              <h1 className="text-3xl font-bold text-white tracking-tight mb-2">Welcome Back</h1>
+              <h1 className="text-3xl font-bold text-white tracking-tight mb-2 font-['Inter',sans-serif]">Welcome Back</h1>
               <p className="text-slate-400 text-sm">Sign in to access your secure dashboard</p>
             </div>
 
             {/* Server Error Alert */}
-            {serverError && (
-              <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-3 text-red-400 animate-in fade-in slide-in-from-top-2">
-                <AlertCircle size={20} className="shrink-0 mt-0.5" />
-                <p className="text-sm font-medium leading-relaxed">{serverError}</p>
-              </div>
-            )}
+            <AlertMessage message={serverError} />
 
             {/* Form */}
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
               
               {/* Username Field */}
               <div className="space-y-2">
-                <label htmlFor="username" className="block text-sm font-medium text-slate-300">
+                <label htmlFor="username" className="block text-sm font-medium text-slate-300 ml-1">
                   Username
                 </label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-indigo-400 transition-colors">
-                    <User size={18} />
-                  </div>
-                  <input
-                    id="username"
-                    type="text"
-                    placeholder="Enter your username"
-                    autoComplete="username"
-                    className={`w-full pl-11 pr-4 py-3.5 bg-slate-900/50 border ${
-                      errors.username ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'
-                    } rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-4 transition-all duration-300`}
-                    {...register('username')}
-                  />
-                </div>
+                <Input
+                  id="username"
+                  type="text"
+                  placeholder="Enter your username"
+                  autoComplete="username"
+                  icon={User}
+                  error={errors.username}
+                  {...register('username')}
+                />
                 {errors.username && (
-                  <p className="text-sm text-red-400 mt-1 animate-in fade-in">{errors.username.message}</p>
+                  <p className="text-sm text-red-400 mt-1 ml-1 animate-in fade-in">{errors.username.message}</p>
                 )}
               </div>
 
               {/* Password Field */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between ml-1 mr-1">
                   <label htmlFor="password" className="block text-sm font-medium text-slate-300">
                     Password
                   </label>
                 </div>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-indigo-400 transition-colors">
-                    <Lock size={18} />
-                  </div>
-                  <input
+                <div className="relative">
+                  <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     autoComplete="current-password"
-                    className={`w-full pl-11 pr-12 py-3.5 bg-slate-900/50 border ${
-                      errors.password ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20' : 'border-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'
-                    } rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-4 transition-all duration-300 tracking-wide`}
+                    icon={Lock}
+                    error={errors.password}
+                    className="pr-12"
                     {...register('password')}
                   />
                   <button
@@ -153,31 +153,25 @@ export default function Login() {
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-sm text-red-400 mt-1 animate-in fade-in">{errors.password.message}</p>
+                  <p className="text-sm text-red-400 mt-1 ml-1 animate-in fade-in">{errors.password.message}</p>
                 )}
               </div>
 
               {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3.5 px-4 bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-500/50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/25 transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-indigo-500/30 flex items-center justify-center gap-2 mt-4"
+              <Button 
+                type="submit" 
+                isLoading={isSubmitting} 
+                loadingText="Signing in..."
+                className="mt-8"
               >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 size={20} className="animate-spin" />
-                    <span>Signing in...</span>
-                  </>
-                ) : (
-                  <span>Sign In</span>
-                )}
-              </button>
+                Sign In
+              </Button>
             </form>
           </div>
           
           {/* Footer Info */}
-          <div className="px-10 py-5 bg-slate-900/40 border-t border-slate-700/50 text-center">
-            <p className="text-xs text-slate-500 font-medium">
+          <div className="px-10 py-5 bg-slate-900/60 border-t border-slate-700/50 text-center backdrop-blur-sm">
+            <p className="text-xs text-slate-500 font-medium tracking-wide">
               Secured with HTTP-only cookies
             </p>
           </div>

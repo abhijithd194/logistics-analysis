@@ -46,22 +46,19 @@ export default function VehicleSearch({ onSelectVehicle }) {
   };
 
   return (
-    <div className="relative w-full max-w-md z-50">
+    <div className="relative w-full z-50">
       <div className="relative group">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500 transition-colors">
-          <Search size={18} />
-        </div>
         <input
           type="text"
-          placeholder="Search by vehicle number or IMEI..."
+          placeholder="Search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => query.trim() && setIsOpen(true)}
-          className="w-full pl-11 pr-10 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
+          className="w-full py-0 px-0 bg-transparent border-none text-[14px] text-slate-900 placeholder-[#a1a1aa] focus:outline-none"
         />
         {loading && (
-          <div className="absolute inset-y-0 right-0 pr-4 flex items-center text-indigo-500">
-            <Loader2 size={18} className="animate-spin" />
+          <div className="absolute inset-y-0 right-0 pr-[4px] flex items-center text-[#5755ba]">
+            <Loader2 size={16} className="animate-spin" />
           </div>
         )}
       </div>

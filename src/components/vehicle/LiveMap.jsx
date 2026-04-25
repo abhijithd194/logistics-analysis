@@ -20,8 +20,10 @@ const customIcon = new L.Icon({
 function MapUpdater({ center }) {
   const map = useMap();
   useEffect(() => {
-    if (center) map.setView(center, map.getZoom());
-  }, [center, map]);
+    if (center && center[0] && center[1]) {
+      map.setView(center, map.getZoom());
+    }
+  }, [center?.[0], center?.[1], map]);
   return null;
 }
 
@@ -36,13 +38,21 @@ export default function LiveMap({ imei }) {
     const fetchLocation = async () => {
       setLoading(true);
       try {
-        const data = await vehicleApi.getVehicleLocation(imei);
-        if (data && data.lat && data.long) {
+        const response = await vehicleApi.getVehicleLocation(imei);
+        
+        // Extract the first result from the response
+        const locationData = response?.data?.results?.[0];
+        
+        // Handle different possible API response keys for coordinates
+        const latitude = locationData?.latitude || locationData?.lat;
+        const longitude = locationData?.longitude || locationData?.lng || locationData?.long;
+        
+        if (latitude && longitude) {
           setLocation({
-            lat: data.lat,
-            lng: data.long, // mapping long to lng for Leaflet
-            speed: data.speed || 0,
-            distance: data.daily_distance || 0,
+            lat: parseFloat(latitude),
+            lng: parseFloat(longitude),
+            speed: locationData.speed || 0,
+            distance: locationData.daily_distance || 0,
           });
           setError(false);
         } else {
@@ -66,17 +76,17 @@ export default function LiveMap({ imei }) {
 
   if (!imei) {
     return (
-      <Card className="h-full bg-slate-50/50 border-dashed flex items-center justify-center min-h-[400px]">
+      <div className="h-full bg-slate-50/50 flex flex-col items-center justify-center min-h-[525px]">
         <div className="text-center text-slate-400">
           <MapPin size={48} className="mx-auto mb-3 opacity-20" />
           <p>Select a vehicle to view its live location</p>
         </div>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="h-full flex flex-col">
+    <div className="h-full flex flex-col">
       <CardHeader title="Live Location" icon={Navigation} />
       <CardContent className="flex-1 p-0 relative min-h-[400px]">
         {loading && !location && (
@@ -117,7 +127,7 @@ export default function LiveMap({ imei }) {
             </div>
 
             {/* Leaflet Map */}
-            <div className="h-[400px] w-full">
+            <div className="h-full min-h-[400px] w-full flex-1">
               <MapContainer 
                 center={[location.lat, location.lng]} 
                 zoom={14} 
@@ -143,6 +153,6 @@ export default function LiveMap({ imei }) {
           </>
         ) : null}
       </CardContent>
-    </Card>
+    </div>
   );
 }

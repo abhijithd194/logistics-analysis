@@ -6,14 +6,17 @@ export const vehicleApi = {
     const response = await api.get('/vehicle/vehicle-device/search/', {
       params: { search: query }
     });
+    console.log(response.data);
     return response.data;
   },
+
 
   getVehicleDetails: async (vehicleId) => {
     // GET /vehicle/vehicle_detailed_details/?vehid=...
     const response = await api.get('/vehicle/vehicle_detailed_details/', {
       params: { vehid: vehicleId }
     });
+    console.log(response.data);
     return response.data;
   },
 
@@ -22,6 +25,7 @@ export const vehicleApi = {
     const response = await api.get('/vehicle/locate_vehicle/', {
       params: { imei }
     });
+    console.log(response.data);
     return response.data;
   },
 
@@ -30,6 +34,7 @@ export const vehicleApi = {
     const response = await api.post('/vehicle/vehicle-reminders/', {
       vehicle_id: vehicleId
     });
+    console.log(response.data);
     return response.data;
   }
 };
