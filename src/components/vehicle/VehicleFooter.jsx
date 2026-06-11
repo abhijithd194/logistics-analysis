@@ -13,7 +13,6 @@ export default function VehicleFooter({ vehicleId }) {
         const response = await vehicleApi.getVehicleInfo(vehicleId);
         const results = response?.data?.results || response?.results || [];
         if (results.length > 0) setVehicleData(results[0]);
-        console.log('Fetched vehicle info for footer:', results[0]);
       } catch (err) {
         console.error('Failed to fetch vehicle info for footer', err);
       }
